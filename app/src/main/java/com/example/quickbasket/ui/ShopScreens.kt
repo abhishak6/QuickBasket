@@ -2,6 +2,8 @@ package com.example.quickbasket.ui
 
 import androidx.compose.foundation.background
 import androidx.compose.animation.animateContentSize
+import androidx.compose.animation.AnimatedContent
+import androidx.compose.foundation.ExperimentalFoundationApi
 import androidx.compose.foundation.clickable
 import androidx.compose.foundation.layout.Arrangement
 import androidx.compose.foundation.layout.Box
@@ -18,7 +20,9 @@ import androidx.compose.foundation.layout.navigationBars
 import androidx.compose.foundation.layout.padding
 import androidx.compose.foundation.layout.size
 import androidx.compose.foundation.layout.statusBars
+import androidx.compose.foundation.layout.statusBarsPadding
 import androidx.compose.foundation.layout.width
+import androidx.compose.foundation.layout.offset
 import androidx.compose.foundation.lazy.LazyColumn
 import androidx.compose.foundation.lazy.LazyRow
 import androidx.compose.foundation.lazy.items
@@ -42,6 +46,13 @@ import androidx.compose.material.icons.filled.LocalOffer
 import androidx.compose.material.icons.filled.Remove
 import androidx.compose.material.icons.filled.Search
 import androidx.compose.material.icons.filled.ShoppingBag
+import androidx.compose.material.icons.filled.Mic
+import androidx.compose.material.icons.outlined.AcUnit
+import androidx.compose.material.icons.outlined.Devices
+import androidx.compose.material.icons.outlined.Eco
+import androidx.compose.material.icons.outlined.Face
+import androidx.compose.material.icons.outlined.GridView
+import androidx.compose.material.icons.outlined.Spa
 import androidx.compose.material3.Button
 import androidx.compose.material3.ButtonDefaults
 import androidx.compose.material3.AlertDialog
@@ -85,11 +96,14 @@ import com.example.quickbasket.data.Product
 import java.text.SimpleDateFormat
 import java.util.Date
 
-private val Ink = Color(0xFF202820)
+private val Ink = Color(0xFF1C1C1C)
 private val Muted = Color(0xFF7A8379)
-private val Green = Color(0xFF287A45)
-private val Pale = Color(0xFFF4F7F1)
-private val Line = Color(0xFFE8ECE5)
+private val Green = Color(0xFF0C831F)
+private val Gold = Color(0xFFF8CB46)
+private val Background = Color(0xFFF7F8FA)
+private val Pale = Color(0xFFF3F5F7)
+private val Ice = Color(0xFFEAF3F7)
+private val Line = Color(0xFFE7EAEE)
 
 @Composable
 private fun PageTitle(title: String, subtitle: String? = null, action: String? = null, onAction: (() -> Unit)? = null) {
@@ -124,23 +138,25 @@ private fun QtyControl(count: Int, onChange: (Int) -> Unit, compact: Boolean = f
 
 @Composable
 private fun AddButton(onClick: () -> Unit, label: String = "ADD") {
-    OutlinedButton(onClick, shape = RoundedCornerShape(10.dp), contentPadding = PaddingValues(horizontal = 17.dp, vertical = 0.dp), modifier = Modifier.height(36.dp), colors = ButtonDefaults.outlinedButtonColors(contentColor = Green)) {
-        Text(label, fontWeight = FontWeight.Bold, fontSize = 12.sp)
-        if (label == "ADD") { Spacer(Modifier.width(5.dp)); Icon(Icons.Filled.Add, null, modifier = Modifier.size(15.dp)) }
+    Surface(Modifier.height(34.dp).clickable(onClick = onClick), color = Green, shape = RoundedCornerShape(9.dp)) {
+        Row(Modifier.padding(horizontal = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Text(label, color = Color.White, fontWeight = FontWeight.ExtraBold, fontSize = 11.sp)
+            if (label == "ADD") { Spacer(Modifier.width(4.dp)); Icon(Icons.Filled.Add, null, tint = Color.White, modifier = Modifier.size(14.dp)) }
+        }
     }
 }
 
 @Composable
 private fun ProductCard(product: Product, state: ShopState, viewModel: ShoppingViewModel, onClick: () -> Unit, wide: Boolean = false) {
     val width = if (wide) 168.dp else 158.dp
-    Card(modifier = Modifier.width(width).animateContentSize().clickable(onClick = onClick), shape = RoundedCornerShape(18.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
+    Card(modifier = Modifier.width(width).animateContentSize().clickable(onClick = onClick), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Color.White), elevation = CardDefaults.cardElevation(defaultElevation = 1.dp)) {
         Column(Modifier.padding(10.dp)) {
             Box(Modifier.fillMaxWidth()) {
                 ProductImage(product, Modifier.fillMaxWidth().height(128.dp))
                 if (product.badge.isNotBlank()) Surface(Modifier.align(Alignment.TopStart).padding(7.dp), color = Color.White.copy(alpha = .94f), shape = RoundedCornerShape(5.dp)) { Text(product.badge, modifier = Modifier.padding(horizontal = 6.dp, vertical = 3.dp), color = Green, fontSize = 8.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = .35.sp) }
             }
             Spacer(Modifier.height(9.dp))
-            Text(product.name, fontSize = 14.sp, color = Ink, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
+            Text(product.name, fontSize = 13.sp, color = Ink, fontWeight = FontWeight.SemiBold, maxLines = 1, overflow = TextOverflow.Ellipsis)
             Text(product.unit, fontSize = 11.sp, color = Muted, modifier = Modifier.padding(top = 3.dp))
             Spacer(Modifier.height(8.dp))
             Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically, horizontalArrangement = Arrangement.SpaceBetween) {
@@ -164,57 +180,174 @@ private fun CategoryTile(category: GroceryCategory, selected: Boolean = false, o
     }
 }
 
+private data class FeedCategory(val title: String, val count: String, val filter: String, val productIds: List<String>)
+private data class DepartmentCategory(val title: String, val filter: String, val productIds: List<String>)
+private data class QuickTab(val title: String, val icon: androidx.compose.ui.graphics.vector.ImageVector, val filter: String?)
+
+@OptIn(ExperimentalFoundationApi::class)
 @Composable
-fun HomeScreen(state: ShopState, viewModel: ShoppingViewModel, onProduct: (Product) -> Unit, onCategory: (String) -> Unit, onAllCategories: () -> Unit, onCart: () -> Unit, onSearch: (String) -> Unit) {
-    LazyColumn(Modifier.fillMaxSize().background(Color(0xFFF8F9F5)), contentPadding = PaddingValues(start = 18.dp, end = 18.dp, top = 12.dp, bottom = 18.dp), verticalArrangement = Arrangement.spacedBy(19.dp)) {
-        item {
-            Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
-                Column(Modifier.weight(1f)) {
-                    Row(verticalAlignment = Alignment.CenterVertically) { Text("●", color = Green, fontSize = 13.sp); Spacer(Modifier.width(5.dp)); Text("QUICK", color = Ink, fontWeight = FontWeight.Black, fontSize = 19.sp, letterSpacing = (-.7).sp); Text("BASKET", color = Green, fontWeight = FontWeight.Black, fontSize = 19.sp, letterSpacing = (-.7).sp) }
-                    Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 7.dp)) { Icon(Icons.Filled.LocationOn, null, tint = Green, modifier = Modifier.size(16.dp)); Text("Delivering to", color = Muted, fontSize = 11.sp); Text("  Home · Indiranagar", color = Ink, fontSize = 11.sp, fontWeight = FontWeight.SemiBold); Text("⌄", color = Green, fontSize = 15.sp, modifier = Modifier.padding(start = 3.dp)) }
-                }
-                Box(Modifier.size(42.dp).clip(CircleShape).background(Color(0xFFE7F1E5)).clickable(onClick = onCart), contentAlignment = Alignment.Center) { Icon(Icons.Filled.ShoppingBag, "Basket", tint = Green) }
-            }
-        }
-        item { SearchBar(state.searchQuery, onSearch, Modifier.fillMaxWidth()) }
-        if (state.searchQuery.isNotBlank()) {
-            val results = Catalog.products.filter { it.name.contains(state.searchQuery, true) || it.category.contains(state.searchQuery, true) }
-            item { Column(verticalArrangement = Arrangement.spacedBy(11.dp)) { PageTitle("Search results", "${results.size} fresh finds"); ProductRail(results, state, viewModel, onProduct) } }
-        }
-        item {
-            Surface(shape = RoundedCornerShape(22.dp), color = Color(0xFFEAF3E6), modifier = Modifier.fillMaxWidth().height(166.dp).clickable(onClick = onAllCategories)) {
-                Row(Modifier.fillMaxSize().padding(start = 21.dp, end = 12.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Column(Modifier.weight(1.1f)) {
-                        Text("FRESH FINDS,\nAT YOUR DOOR.", color = Color(0xFF173B27), fontSize = 21.sp, fontWeight = FontWeight.ExtraBold, lineHeight = 24.sp, letterSpacing = (-.45).sp)
-                        Text("Groceries in 10 minutes", color = Color(0xFF4E6D53), fontSize = 12.sp, modifier = Modifier.padding(top = 7.dp))
-                        Spacer(Modifier.height(12.dp)); Surface(color = Green, shape = RoundedCornerShape(8.dp)) { Text("SHOP FRESH  →", Modifier.clickable(onClick = onAllCategories).padding(horizontal = 12.dp, vertical = 8.dp), color = Color.White, fontSize = 10.sp, fontWeight = FontWeight.Bold) }
+fun HomeScreen(state: ShopState, viewModel: ShoppingViewModel, onProduct: (Product) -> Unit, onCategory: (String) -> Unit, onAllCategories: () -> Unit, onCart: () -> Unit, onProfile: () -> Unit, onSearchOpen: () -> Unit) {
+    var activeTab by remember { mutableStateOf("All") }
+    val quickTabs = listOf(
+        QuickTab("All", Icons.Outlined.GridView, null), QuickTab("Seasonal", Icons.Outlined.Spa, "Fruits & Vegetables"),
+        QuickTab("Winter", Icons.Outlined.AcUnit, "Dairy & Breakfast"), QuickTab("Electronics", Icons.Outlined.Devices, "Household Essentials"),
+        QuickTab("Beauty", Icons.Outlined.Face, "Personal Care"), QuickTab("Fresh", Icons.Outlined.Eco, "Fruits & Vegetables")
+    )
+    val bento = listOf(
+        FeedCategory("Favourites", "+2 more", "FAVORITES", listOf("avocado", "strawberry")),
+        FeedCategory("Chips &\nNamkeen", "+15 more", "Snacks & Munchies", listOf("chips", "croissant")),
+        FeedCategory("Chocolates &\nCandies", "+7 more", "Snacks & Munchies", listOf("strawberry", "chips")),
+        FeedCategory("Milk, Curd &\nPaneer", "+5 more", "Dairy & Breakfast", listOf("milk", "eggs")),
+        FeedCategory("Drinks &\nJuices", "+8 more", "Cold Drinks & Juices", listOf("orangejuice", "milk")),
+        FeedCategory("Home\nEssentials", "+12 more", "Household Essentials", listOf("cleaner", "detergent"))
+    )
+    val grocery = listOf(
+        DepartmentCategory("Vegetables & Fruits", "Fruits & Vegetables", listOf("tomato", "avocado", "banana", "strawberry")),
+        DepartmentCategory("Atta, Rice & Dal", "Instant Food", listOf("pasta", "tomato", "banana", "eggs")),
+        DepartmentCategory("Oil, Ghee & Masala", "Instant Food", listOf("tomato", "avocado", "pasta", "milk")),
+        DepartmentCategory("Dairy, Bread & Eggs", "Dairy & Breakfast", listOf("milk", "eggs", "croissant", "banana")),
+        DepartmentCategory("Bakery & Biscuits", "Bakery", listOf("croissant", "bread", "cookies", "cake")),
+        DepartmentCategory("Dry Fruits & Cereals", "Dairy & Breakfast", listOf("banana", "strawberry", "avocado", "eggs"))
+    )
+    val snacks = listOf(
+        DepartmentCategory("Chips & Namkeen", "Snacks & Munchies", listOf("chips", "croissant", "pasta", "tomato")),
+        DepartmentCategory("Sweets & Chocolates", "Snacks & Munchies", listOf("strawberry", "banana", "chips", "croissant")),
+        DepartmentCategory("Drinks & Juices", "Cold Drinks & Juices", listOf("orangejuice", "milk", "strawberry", "banana")),
+        DepartmentCategory("Tea, Coffee & Milk Drinks", "Dairy & Breakfast", listOf("milk", "orangejuice", "eggs", "banana"))
+    )
+
+    LazyColumn(Modifier.fillMaxSize().background(Background), contentPadding = PaddingValues(bottom = 115.dp)) {
+        stickyHeader {
+            Column(Modifier.fillMaxWidth().background(Background).statusBarsPadding().padding(horizontal = 14.dp).padding(top = 7.dp, bottom = 8.dp)) {
+                DeliveryBar(onProfile)
+                Spacer(Modifier.height(10.dp))
+                HomeSearchPill(onSearchOpen)
+                Spacer(Modifier.height(8.dp))
+                LazyRow(horizontalArrangement = Arrangement.spacedBy(22.dp), contentPadding = PaddingValues(horizontal = 3.dp)) {
+                    items(quickTabs) { tab ->
+                        Column(Modifier.clickable { activeTab = tab.title; tab.filter?.let(onCategory) }.padding(top = 4.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+                            Row(verticalAlignment = Alignment.CenterVertically) { Icon(tab.icon, null, tint = if (activeTab == tab.title) Green else Muted, modifier = Modifier.size(16.dp)); Spacer(Modifier.width(5.dp)); Text(tab.title, color = if (activeTab == tab.title) Ink else Muted, fontSize = 12.sp, fontWeight = if (activeTab == tab.title) FontWeight.Bold else FontWeight.Medium) }
+                            Spacer(Modifier.height(7.dp))
+                            Box(Modifier.width(34.dp).height(3.dp).clip(RoundedCornerShape(3.dp)).background(if (activeTab == tab.title) Ink else Color.Transparent))
+                        }
                     }
-                    Box(Modifier.weight(.9f).fillMaxSize(), contentAlignment = Alignment.Center) { Text("🥬", fontSize = 78.sp) }
                 }
             }
         }
-        item { Column(verticalArrangement = Arrangement.spacedBy(11.dp)) { PageTitle("Shop by category", action = "See all", onAction = onAllCategories); LazyRow(horizontalArrangement = Arrangement.spacedBy(9.dp)) { items(Catalog.categories) { CategoryTile(it, onClick = { onCategory(it.name) }) } } } }
-        item { Column(verticalArrangement = Arrangement.spacedBy(11.dp)) { PageTitle("Bestsellers", "Loved by your neighbourhood", action = "View all", onAction = onAllCategories); ProductRail(Catalog.products.filter { it.popular }.take(5), state, viewModel, onProduct) } }
-        item {
-            Surface(color = Color(0xFFFFF1E4), shape = RoundedCornerShape(18.dp), modifier = Modifier.fillMaxWidth().clickable { viewModel.applyCoupon("FRESH10"); onAllCategories() }) {
-                Row(Modifier.padding(16.dp), verticalAlignment = Alignment.CenterVertically) {
-                    Box(Modifier.size(44.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) { Icon(Icons.Filled.LocalOffer, null, tint = Color(0xFFD7783F)) }
-                    Column(Modifier.weight(1f).padding(horizontal = 12.dp)) { Text("A little treat for your first basket", color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold); Text("Use FRESH10 and save up to ₹100", color = Muted, fontSize = 11.sp, modifier = Modifier.padding(top = 3.dp)) }
-                    Icon(Icons.Filled.ArrowForward, null, tint = Green, modifier = Modifier.size(18.dp))
-                }
+        item { Column(Modifier.padding(horizontal = 14.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) { bento.chunked(3).forEach { row -> Row(horizontalArrangement = Arrangement.spacedBy(8.dp)) { row.forEach { BentoCategoryCard(it, Modifier.weight(1f)) { if (it.filter == "FAVORITES") { viewModel.category("FAVORITES"); onAllCategories() } else onCategory(it.filter) } } } } } }
+        item { SeeAllProductsButton(Modifier.padding(horizontal = 14.dp), onClick = onAllCategories) }
+        item { Column(Modifier.padding(top = 19.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { SectionHeading("Featured this week", Modifier.padding(horizontal = 14.dp)); LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 14.dp)) { items(listOf("avocado", "strawberry", "orangejuice")) { id -> Catalog.find(id)?.let { SpotlightCard(it, onClick = { onProduct(it) }) } } } } }
+        item { Column(Modifier.padding(top = 19.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { SectionHeading("Offers for you", Modifier.padding(horizontal = 14.dp)); LazyRow(horizontalArrangement = Arrangement.spacedBy(10.dp), contentPadding = PaddingValues(horizontal = 14.dp)) { item { OfferCard("Up to ₹750 OFF", "On your first 3 orders", "🏦", Color(0xFFE9F1FF), onAllCategories) }; item { OfferCard("20% OFF", "on fresh veggies", "🥬", Color(0xFFEDF6F2)) { onCategory("Fruits & Vegetables") } }; item { OfferCard("Extra 10% OFF", "with FRESH10", "✦", Color(0xFFFFF4D8)) { viewModel.applyCoupon("FRESH10"); onAllCategories() } } } } }
+        item { DepartmentGrid("Grocery & Kitchen", grocery, Modifier.padding(top = 21.dp), onCategory) }
+        item { DepartmentGrid("Snacks & Drinks", snacks, Modifier.padding(top = 20.dp), onCategory) }
+        item { Column(Modifier.padding(top = 21.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { SectionHeading("Bestsellers", Modifier.padding(horizontal = 14.dp)); ProductRail(Catalog.products.filter { it.popular }, state, viewModel, onProduct) } }
+        item { Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { SectionHeading("Picked for you", Modifier.padding(horizontal = 14.dp)); ProductRail(Catalog.products.filterNot { it.popular }.take(6), state, viewModel, onProduct) } }
+        if (state.recentlyViewed.isNotEmpty()) item { Column(Modifier.padding(top = 20.dp), verticalArrangement = Arrangement.spacedBy(10.dp)) { SectionHeading("Recently viewed", Modifier.padding(horizontal = 14.dp)); ProductRail(state.recentlyViewed.mapNotNull(Catalog::find), state, viewModel, onProduct) } }
+    }
+}
+
+@Composable
+private fun DeliveryBar(onProfile: () -> Unit) {
+    Row(Modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) {
+        Column(Modifier.weight(1f)) {
+            Row(verticalAlignment = Alignment.CenterVertically) { Text("⚡", fontSize = 16.sp); Spacer(Modifier.width(5.dp)); Text("Delivery in 10 minutes", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.ExtraBold, letterSpacing = (-.35).sp) }
+            Row(verticalAlignment = Alignment.CenterVertically, modifier = Modifier.padding(top = 2.dp)) { Icon(Icons.Filled.LocationOn, null, tint = Green, modifier = Modifier.size(14.dp)); Text("Home • Sector 7, Jind", color = Muted, fontSize = 12.sp, fontWeight = FontWeight.Medium); Text("  ⌄", color = Ink, fontSize = 14.sp) }
+        }
+        Surface(Modifier.size(39.dp).clickable(onClick = onProfile), shape = CircleShape, color = Color(0xFFFFF3C7)) { Box(contentAlignment = Alignment.Center) { Text("👤", fontSize = 18.sp) } }
+    }
+}
+
+@Composable
+private fun HomeSearchPill(onClick: () -> Unit) {
+    var hintIndex by remember { mutableStateOf(0) }
+    val hints = listOf("Search for atta, dal, coke and more...", "Try fresh mangoes or toned milk", "Find snacks for the evening")
+    LaunchedEffect(Unit) { while (true) { kotlinx.coroutines.delay(2400); hintIndex = (hintIndex + 1) % hints.size } }
+    Surface(Modifier.fillMaxWidth().height(48.dp).clickable(onClick = onClick), color = Color.White, shape = RoundedCornerShape(14.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line), shadowElevation = 1.dp) {
+        Row(Modifier.padding(horizontal = 13.dp), verticalAlignment = Alignment.CenterVertically) {
+            Icon(Icons.Filled.Search, null, tint = Ink, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(10.dp))
+            AnimatedContent(hints[hintIndex], modifier = Modifier.weight(1f), label = "searchPlaceholder") { hint -> Text(hint, color = Muted, fontSize = 12.sp, maxLines = 1, overflow = TextOverflow.Ellipsis) }
+            Icon(Icons.Filled.Mic, "Search by voice", tint = Green, modifier = Modifier.size(19.dp))
+        }
+    }
+}
+
+@Composable
+private fun SectionHeading(title: String, modifier: Modifier = Modifier) {
+    Row(modifier.fillMaxWidth(), verticalAlignment = Alignment.CenterVertically) { Text(title, color = Ink, fontSize = 19.sp, fontWeight = FontWeight.Bold, letterSpacing = (-.45).sp) }
+}
+
+@Composable
+private fun BentoCategoryCard(category: FeedCategory, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Card(modifier = modifier.fillMaxWidth().clickable(onClick = onClick), shape = RoundedCornerShape(16.dp), colors = CardDefaults.cardColors(containerColor = Ice), elevation = CardDefaults.cardElevation(0.dp)) {
+        Column(Modifier.padding(horizontal = 7.dp, vertical = 8.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Row(horizontalArrangement = Arrangement.spacedBy(4.dp)) {
+                category.productIds.take(2).forEach { id -> Catalog.find(id)?.let { product -> Box(Modifier.weight(1f).aspectRatio(1f).clip(RoundedCornerShape(10.dp)).background(Color.White), contentAlignment = Alignment.Center) { ProductImage(product, Modifier.fillMaxSize(), radius = 9) } } }
+            }
+            Surface(Modifier.offset(y = (-4).dp), shape = CircleShape, color = Color.White) { Text(category.count, Modifier.padding(horizontal = 8.dp, vertical = 3.dp), color = Muted, fontSize = 9.sp, fontWeight = FontWeight.SemiBold) }
+            Text(category.title, color = Ink, fontSize = 11.sp, lineHeight = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center, minLines = 2, maxLines = 2)
+        }
+    }
+}
+
+@Composable
+private fun SeeAllProductsButton(modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Surface(modifier.fillMaxWidth().padding(top = 12.dp).height(54.dp).clickable(onClick = onClick), color = Ice, shape = RoundedCornerShape(14.dp)) {
+        Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) {
+            Box(Modifier.size(58.dp)) {
+                listOf("tomato", "milk", "chips").forEachIndexed { index, id -> Catalog.find(id)?.let { p -> ProductImage(p, Modifier.offset(x = (index * 17).dp).size(34.dp).clip(CircleShape).background(Color.White), radius = 20) } }
+            }
+            Text("See all products", Modifier.weight(1f), color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold, textAlign = TextAlign.Center)
+            Icon(Icons.Filled.ArrowForward, null, tint = Ink, modifier = Modifier.size(17.dp))
+        }
+    }
+}
+
+@Composable
+private fun SpotlightCard(product: Product, onClick: () -> Unit) {
+    val borderColor = when (product.id) { "avocado" -> Color(0xFF68A9D8); "strawberry" -> Color(0xFF7AB981); else -> Gold }
+    Surface(Modifier.width(140.dp).height(180.dp).clickable(onClick = onClick), shape = RoundedCornerShape(16.dp), color = Color.White, border = androidx.compose.foundation.BorderStroke(2.dp, borderColor)) {
+        Column(Modifier.padding(9.dp), horizontalAlignment = Alignment.CenterHorizontally) {
+            Surface(shape = CircleShape, color = Color(0xFFF4F6F7)) { Text(if (product.id == "avocado") "Brand In Focus" else if (product.id == "strawberry") "Brands For You" else "Festive Finds", Modifier.padding(horizontal = 8.dp, vertical = 4.dp), color = Muted, fontSize = 8.sp, fontWeight = FontWeight.Bold) }
+            Text(when (product.id) { "avocado" -> "Goodness\nin every bite"; "strawberry" -> "A berry\ngood day"; else -> "Pour a little\nsunshine" }, Modifier.padding(top = 8.dp), color = Ink, fontSize = 14.sp, lineHeight = 16.sp, fontWeight = FontWeight.ExtraBold, textAlign = TextAlign.Center)
+            ProductImage(product, Modifier.fillMaxWidth().weight(1f).padding(top = 5.dp), radius = 12)
+        }
+    }
+}
+
+@Composable
+private fun OfferCard(title: String, subtitle: String, symbol: String, tint: Color, onClick: () -> Unit) {
+    Surface(Modifier.width(225.dp).height(82.dp).clickable(onClick = onClick), color = tint, shape = RoundedCornerShape(14.dp)) {
+        Row(Modifier.padding(horizontal = 12.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(38.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) { Text(symbol, fontSize = 18.sp) }; Column(Modifier.weight(1f).padding(start = 10.dp)) { Text(title, color = Ink, fontSize = 13.sp, fontWeight = FontWeight.Bold); Text(subtitle, color = Muted, fontSize = 10.sp, modifier = Modifier.padding(top = 2.dp)) }; Icon(Icons.Filled.ArrowForward, null, tint = Ink, modifier = Modifier.size(16.dp)) }
+    }
+}
+
+@Composable
+private fun DepartmentGrid(title: String, categories: List<DepartmentCategory>, modifier: Modifier = Modifier, onCategory: (String) -> Unit) {
+    Column(modifier.fillMaxWidth(), verticalArrangement = Arrangement.spacedBy(10.dp)) {
+        SectionHeading(title, Modifier.padding(horizontal = 14.dp))
+        categories.chunked(4).forEach { row -> Row(Modifier.fillMaxWidth().padding(horizontal = 12.dp), horizontalArrangement = Arrangement.spacedBy(7.dp)) { row.forEach { DepartmentTile(it, Modifier.weight(1f)) { onCategory(it.filter) } }; repeat(4 - row.size) { Spacer(Modifier.weight(1f)) } } }
+    }
+}
+
+@Composable
+private fun DepartmentTile(category: DepartmentCategory, modifier: Modifier = Modifier, onClick: () -> Unit) {
+    Column(modifier.clickable(onClick = onClick), horizontalAlignment = Alignment.CenterHorizontally) {
+        Box(Modifier.fillMaxWidth().aspectRatio(1f).clip(RoundedCornerShape(14.dp)).background(Pale).padding(6.dp)) {
+            Column(Modifier.fillMaxSize(), verticalArrangement = Arrangement.spacedBy(3.dp)) {
+                category.productIds.chunked(2).forEach { row -> Row(Modifier.weight(1f), horizontalArrangement = Arrangement.spacedBy(3.dp)) { row.forEach { id -> Catalog.find(id)?.let { ProductImage(it, Modifier.weight(1f).fillMaxSize(), radius = 7) } } } }
             }
         }
-        item { Column(verticalArrangement = Arrangement.spacedBy(11.dp)) { PageTitle("Picked for you", "Good things, chosen fresh"); ProductRail(Catalog.products.filterNot { it.popular }.take(5), state, viewModel, onProduct) } }
-        if (state.recentlyViewed.isNotEmpty()) item { Column(verticalArrangement = Arrangement.spacedBy(11.dp)) { PageTitle("Recently viewed"); ProductRail(state.recentlyViewed.mapNotNull(Catalog::find), state, viewModel, onProduct) } }
+        Text(category.title, Modifier.fillMaxWidth().padding(top = 5.dp), color = Ink, fontSize = 10.sp, lineHeight = 12.sp, fontWeight = FontWeight.Medium, textAlign = TextAlign.Center, minLines = 2, maxLines = 2, overflow = TextOverflow.Ellipsis)
     }
 }
 
 @Composable
 private fun SearchBar(value: String, onChange: (String) -> Unit, modifier: Modifier = Modifier) {
-    Surface(modifier, color = Color.White, shape = RoundedCornerShape(14.dp), shadowElevation = 1.dp) {
+    Surface(modifier, color = Color.White, shape = RoundedCornerShape(14.dp), border = androidx.compose.foundation.BorderStroke(1.dp, Line), shadowElevation = 1.dp) {
         Row(Modifier.padding(horizontal = 14.dp, vertical = 13.dp), verticalAlignment = Alignment.CenterVertically) {
             Icon(Icons.Filled.Search, null, tint = Green, modifier = Modifier.size(20.dp)); Spacer(Modifier.width(10.dp))
             BasicTextField(value, onChange, Modifier.weight(1f), singleLine = true, textStyle = androidx.compose.ui.text.TextStyle(color = Ink, fontSize = 14.sp), decorationBox = { inner -> if (value.isEmpty()) Text("Search fruits, milk, snacks...", color = Color(0xFF9AA198), fontSize = 13.sp); inner() })
+            Icon(Icons.Filled.Mic, null, tint = Green, modifier = Modifier.size(18.dp))
         }
     }
 }
@@ -232,22 +365,49 @@ fun CategoriesScreen(state: ShopState, viewModel: ShoppingViewModel, onProduct: 
         null -> Catalog.products.filter { state.searchQuery.isBlank() || it.name.contains(state.searchQuery, true) || it.category.contains(state.searchQuery, true) }
         else -> Catalog.products.filter { it.category == selected && (state.searchQuery.isBlank() || it.name.contains(state.searchQuery, true)) }
     }
-    Column(Modifier.fillMaxSize().background(Color(0xFFF8F9F5)).padding(horizontal = 18.dp)) {
-        Column(Modifier.padding(top = 16.dp, bottom = 12.dp)) { PageTitle(if (selected == "FAVORITES") "Your favourites" else "All groceries", "A good day starts with good food"); Spacer(Modifier.height(13.dp)); SearchBar(state.searchQuery, viewModel::search, Modifier.fillMaxWidth()) }
-        LazyRow(horizontalArrangement = Arrangement.spacedBy(8.dp), contentPadding = PaddingValues(bottom = 12.dp)) {
-            item { FilterPill("All", selected == null, onClick = { onCategory(null) }) }
-            items(Catalog.categories) { category -> FilterPill(category.emoji + " " + category.name, selected == category.name, onClick = { onCategory(category.name) }) }
+    val departmentCategories = listOf(
+        DepartmentCategory("Fruits & Vegetables", "Fruits & Vegetables", listOf("tomato", "avocado", "banana", "strawberry")),
+        DepartmentCategory("Dairy & Breakfast", "Dairy & Breakfast", listOf("milk", "eggs", "croissant", "banana")),
+        DepartmentCategory("Snacks & Munchies", "Snacks & Munchies", listOf("chips", "croissant", "strawberry", "pasta")),
+        DepartmentCategory("Cold Drinks & Juices", "Cold Drinks & Juices", listOf("orangejuice", "milk", "strawberry", "banana")),
+        DepartmentCategory("Bakery", "Bakery", listOf("croissant", "bread", "cookies", "cake")),
+        DepartmentCategory("Personal Care", "Personal Care", listOf("shampoo", "toothpaste", "facewash", "lotion")),
+        DepartmentCategory("Household Essentials", "Household Essentials", listOf("cleaner", "detergent", "dishsoap", "trashbags")),
+        DepartmentCategory("Instant Food", "Instant Food", listOf("pasta", "noodles", "oats", "soup"))
+    )
+    LazyColumn(Modifier.fillMaxSize().background(Background), contentPadding = PaddingValues(bottom = 115.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+        item {
+            Column(Modifier.fillMaxWidth().statusBarsPadding().padding(horizontal = 14.dp, vertical = 14.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+                PageTitle(if (selected == "FAVORITES") "Your favourites" else "Shop groceries", "Everything you need, just around the corner")
+                SearchBar(state.searchQuery, viewModel::search, Modifier.fillMaxWidth())
+            }
         }
-        if (products.isEmpty()) EmptyState("No groceries found", "Try another search or category.", "Browse all", onAction = { viewModel.category(null); viewModel.search("") })
-        else LazyVerticalGrid(columns = GridCells.Fixed(2), contentPadding = PaddingValues(bottom = 20.dp), horizontalArrangement = Arrangement.spacedBy(10.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
-            items(products, key = { it.id }) { ProductCard(it, state, viewModel, onClick = { onProduct(it) }, wide = true) }
+        item { DepartmentGrid("Shop by department", departmentCategories, Modifier, onCategory = { onCategory(it) }) }
+        item { SectionHeading(if (selected == null) "All products" else selected, Modifier.padding(horizontal = 14.dp).padding(top = 7.dp)) }
+        if (products.isEmpty()) item { EmptyState("No groceries found", "Try another search or category.", "Browse all", onAction = { viewModel.category(null); viewModel.search("") }) }
+        else items(products.chunked(2), key = { row -> row.joinToString { it.id } }) { row ->
+            Row(Modifier.fillMaxWidth().padding(horizontal = 14.dp), horizontalArrangement = Arrangement.spacedBy(10.dp)) {
+                row.forEach { product -> ProductCard(product, state, viewModel, onClick = { onProduct(product) }) }
+                if (row.size == 1) Spacer(Modifier.weight(1f))
+            }
         }
     }
 }
 
 @Composable
-private fun FilterPill(label: String, selected: Boolean, onClick: () -> Unit) {
-    Surface(Modifier.clickable(onClick = onClick), shape = RoundedCornerShape(20.dp), color = if (selected) Green else Color.White, border = if (selected) null else androidx.compose.foundation.BorderStroke(1.dp, Line)) { Text(label, Modifier.padding(horizontal = 12.dp, vertical = 9.dp), color = if (selected) Color.White else Ink, fontSize = 11.sp, fontWeight = FontWeight.Medium) }
+fun SearchScreen(state: ShopState, viewModel: ShoppingViewModel, onProduct: (Product) -> Unit, onBack: () -> Unit) {
+    val results = Catalog.products.filter { state.searchQuery.isBlank() || it.name.contains(state.searchQuery, true) || it.category.contains(state.searchQuery, true) }
+    Column(Modifier.fillMaxSize().background(Background)) {
+        Row(Modifier.fillMaxWidth().padding(horizontal = 10.dp, vertical = 8.dp), verticalAlignment = Alignment.CenterVertically) {
+            IconButton(onClick = onBack) { Icon(Icons.Filled.ArrowBack, "Back", tint = Ink) }
+            SearchBar(state.searchQuery, viewModel::search, Modifier.weight(1f))
+        }
+        if (results.isEmpty()) EmptyState("No matches yet", "Try a different grocery or brand.")
+        else LazyColumn(contentPadding = PaddingValues(start = 14.dp, top = 6.dp, end = 14.dp, bottom = 115.dp), verticalArrangement = Arrangement.spacedBy(9.dp)) {
+            item { Text(if (state.searchQuery.isBlank()) "Popular searches" else "${results.size} products", color = Muted, fontWeight = FontWeight.SemiBold, fontSize = 12.sp, modifier = Modifier.padding(bottom = 2.dp)) }
+            items(results, key = { it.id }) { product -> CartItemRow(product, state.quantities[product.id] ?: 0, viewModel, onClick = { onProduct(product) }) }
+        }
+    }
 }
 
 @Composable
@@ -285,7 +445,7 @@ fun CartScreen(state: ShopState, viewModel: ShoppingViewModel, onProduct: (Produ
     if (state.itemCount == 0) { EmptyState("Your basket is taking a breather", "Add a few fresh favourites and we’ll bring them over.", "Explore groceries", onAction = onShop); return }
     Column(Modifier.fillMaxSize().background(Color(0xFFF8F9F5))) {
         Column(Modifier.weight(1f)) {
-            LazyColumn(contentPadding = PaddingValues(horizontal = 18.dp, vertical = 16.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
+            LazyColumn(contentPadding = PaddingValues(start = 18.dp, top = 16.dp, end = 18.dp, bottom = 115.dp), verticalArrangement = Arrangement.spacedBy(12.dp)) {
                 item { PageTitle("Your basket", "${state.itemCount} items · delivered in 10 mins") }
                 items(state.quantities.keys.toList(), key = { it }) { id -> Catalog.find(id)?.let { CartItemRow(it, state.quantities[id] ?: 0, viewModel, onClick = { onProduct(it) }) } }
                 item { AddMoreBanner(onClick = { viewModel.category(null) }) }
@@ -372,7 +532,7 @@ private fun CheckoutSection(title: String, symbol: String, content: @Composable 
 @Composable
 fun OrdersScreen(state: ShopState, onProduct: (Product) -> Unit, onShop: () -> Unit) {
     if (state.orders.isEmpty()) { EmptyState("No orders yet", "Your next favourite is only a few taps away.", "Start shopping", onShop); return }
-    LazyColumn(Modifier.fillMaxSize().background(Color(0xFFF8F9F5)), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
+    LazyColumn(Modifier.fillMaxSize().background(Color(0xFFF8F9F5)), contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 115.dp), verticalArrangement = Arrangement.spacedBy(13.dp)) {
         item { PageTitle("Your orders", "A little history of the good stuff") }
         items(state.orders, key = { it.id }) { order ->
             val summary = order.itemSummary.split(",").mapNotNull { item -> val parts = item.split(":"); val product = parts.getOrNull(0)?.let(Catalog::find); if (product != null) product to (parts.getOrNull(1)?.toIntOrNull() ?: 1) else null }
@@ -408,7 +568,7 @@ fun ProfileScreen(state: ShopState, viewModel: ShoppingViewModel, onOrders: () -
         text = { Row(verticalAlignment = Alignment.CenterVertically) { Checkbox(checked = notifications, onCheckedChange = { notifications = it }); Text("Order and offer notifications", fontSize = 14.sp, color = Ink) } },
         confirmButton = { TextButton(onClick = { showSettingsDialog = false }) { Text("Done", color = Green) } }
     )
-    LazyColumn(Modifier.fillMaxSize().background(Color(0xFFF8F9F5)), contentPadding = PaddingValues(18.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
+    LazyColumn(Modifier.fillMaxSize().background(Color(0xFFF8F9F5)), contentPadding = PaddingValues(start = 18.dp, top = 18.dp, end = 18.dp, bottom = 115.dp), verticalArrangement = Arrangement.spacedBy(15.dp)) {
         item { PageTitle("Your profile", "The little details that make it yours") }
         item { Surface(color = Color(0xFFEAF3E6), shape = RoundedCornerShape(20.dp), modifier = Modifier.fillMaxWidth()) { Row(Modifier.padding(18.dp), verticalAlignment = Alignment.CenterVertically) { Box(Modifier.size(56.dp).clip(CircleShape).background(Color.White), contentAlignment = Alignment.Center) { Text("AM", color = Green, fontWeight = FontWeight.Bold, fontSize = 18.sp) }; Column(Modifier.padding(start = 13.dp)) { Text("Aarav Mehta", color = Ink, fontSize = 17.sp, fontWeight = FontWeight.Bold); Text("aarav.mehta@email.com", color = Muted, fontSize = 12.sp, modifier = Modifier.padding(top = 4.dp)) } } } }
         item { Row(horizontalArrangement = Arrangement.spacedBy(11.dp)) { ProfileStat("${state.orders.size}", "Orders", Modifier.weight(1f), onOrders); ProfileStat("${state.favoriteIds.size}", "Favourites", Modifier.weight(1f), onFavorites); ProfileStat("${state.itemCount}", "In basket", Modifier.weight(1f), { }) } }

@@ -17,11 +17,11 @@ private val DarkColorScheme = darkColorScheme(
 
 private val LightColorScheme = lightColorScheme(
     primary = Purple40, secondary = PurpleGrey40, tertiary = Pink40,
-    background = androidx.compose.ui.graphics.Color(0xFFF8F9F5),
+    background = androidx.compose.ui.graphics.Color(0xFFF7F8FA),
     surface = androidx.compose.ui.graphics.Color(0xFFFFFFFF),
     onSurface = androidx.compose.ui.graphics.Color(0xFF202820),
     onBackground = androidx.compose.ui.graphics.Color(0xFF202820),
-    surfaceVariant = androidx.compose.ui.graphics.Color(0xFFF0F3ED)
+    surfaceVariant = androidx.compose.ui.graphics.Color(0xFFEAF3F7)
 )
 
 @Composable

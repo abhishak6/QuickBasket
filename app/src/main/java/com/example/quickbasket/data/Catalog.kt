@@ -41,7 +41,19 @@ object Catalog {
         Product("chips", "Sea Salt Potato Chips", "Snacks & Munchies", "Classic · 100 g", 40, 45, "https://images.unsplash.com/photo-1566478989037-eec170784d0b?w=640&q=85", "Thin, crisp potato chips with a touch of sea salt."),
         Product("shampoo", "Daily Nourish Shampoo", "Personal Care", "340 ml", 219, 249, "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=640&q=85", "A gentle everyday shampoo for soft, healthy-looking hair."),
         Product("pasta", "Penne Rigate Pasta", "Instant Food", "500 g", 79, 95, "https://images.unsplash.com/photo-1555949258-eb67b1ef0ceb?w=640&q=85", "Durum wheat pasta with ridges that hold every sauce."),
-        Product("cleaner", "Citrus Floor Cleaner", "Household Essentials", "1 L", 149, 179, "https://images.unsplash.com/photo-1563453392212-326f5e854473?w=640&q=85", "Fresh citrus cleaning power for gleaming floors.")
+        Product("cleaner", "Citrus Floor Cleaner", "Household Essentials", "1 L", 149, 179, "https://images.unsplash.com/photo-1563453392212-326f5e854473?w=640&q=85", "Fresh citrus cleaning power for gleaming floors."),
+        Product("toothpaste", "Herbal Mint Toothpaste", "Personal Care", "150 g", 99, 120, "https://images.unsplash.com/photo-1609840114035-3c981b782dfe?w=640&q=85", "Everyday fluoride toothpaste with a clean mint finish."),
+        Product("facewash", "Gentle Daily Face Wash", "Personal Care", "100 ml", 179, 210, "https://images.unsplash.com/photo-1556228720-195a672e8a03?w=640&q=85", "A gentle daily cleanser for a fresh, comfortable feel."),
+        Product("lotion", "Nourishing Body Lotion", "Personal Care", "200 ml", 165, 199, "https://images.unsplash.com/photo-1608248543803-ba4f8c70ae0b?w=640&q=85", "Lightweight hydration for everyday skin care."),
+        Product("detergent", "Fresh Linen Detergent", "Household Essentials", "1 kg", 189, 220, "https://images.unsplash.com/photo-1585421514738-01798e348b17?w=640&q=85", "A reliable wash for fresh, clean everyday laundry."),
+        Product("dishsoap", "Lemon Dishwash Liquid", "Household Essentials", "500 ml", 89, 105, "https://images.unsplash.com/photo-1583947215259-38e31be8751f?w=640&q=85", "Cuts through grease with a bright lemon scent."),
+        Product("trashbags", "Strong Kitchen Bags", "Household Essentials", "30 bags", 79, 95, "https://images.unsplash.com/photo-1605600659873-d808a13e4d9a?w=640&q=85", "Durable bags for tidy everyday kitchen clean-up."),
+        Product("noodles", "Masala Instant Noodles", "Instant Food", "4 pack · 280 g", 56, 64, "https://images.unsplash.com/photo-1569718212165-3a8278d5f624?w=640&q=85", "A quick, comforting noodle bowl with a savoury masala blend."),
+        Product("oats", "Rolled Breakfast Oats", "Instant Food", "500 g", 119, 145, "https://images.unsplash.com/photo-1517673132405-a56a62b18caf?w=640&q=85", "Wholegrain rolled oats for a warm, easy breakfast."),
+        Product("soup", "Tomato Cup Soup", "Instant Food", "3 pack", 75, 90, "https://images.unsplash.com/photo-1547592180-85f173990554?w=640&q=85", "A quick and comforting tomato soup, ready in minutes."),
+        Product("bread", "Whole Wheat Sandwich Bread", "Bakery", "400 g", 55, 65, "https://images.unsplash.com/photo-1509440159596-0249088772ff?w=640&q=85", "Soft whole wheat bread, baked fresh for everyday sandwiches."),
+        Product("cookies", "Butter Cookie Bites", "Bakery", "180 g", 89, 110, "https://images.unsplash.com/photo-1499636136210-6f4ee915583e?w=640&q=85", "Crisp, buttery cookies for a little tea-time treat."),
+        Product("cake", "Chocolate Tea Cake", "Bakery", "250 g", 149, 175, "https://images.unsplash.com/photo-1578985545062-69928b1d9587?w=640&q=85", "A soft chocolate loaf cake, sliced and ready to share.")
     )
 
     fun find(id: String) = products.firstOrNull { it.id == id }
